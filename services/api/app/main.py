@@ -1,16 +1,31 @@
 from fastapi import FastAPI
+import redis
+import json
 import uuid
 
 app = FastAPI()
+r = redis.Redis(host="redis", port=6379)
 
-events = {}
+@app.post("/event")
+def create_event(payload: dict):
+    event = {
+        "id": str(uuid.uuid4()),
+        "data": payload
+    }
 
-@app.post("/events")
-def create_event():
-    event_id = str(uuid.uuid4())
-    events[event_id] = {"status": "created"}
-    return {"event_id": event_id, "status": "created"}
+    r.lpush("events", json.dumps(event))
 
-@app.get("/events/{event_id}")
+    return {
+        "status": "queued",
+        "event_id": event["id"]
+    }
+
+
+@app.get("/event/{event_id}")
 def get_event(event_id: str):
-    return events.get(event_id, {"error": "not found"})
+    result = r.get(event_id)
+
+    if not result:
+        return {"status": "not ready"}
+
+    return json.loads(result)

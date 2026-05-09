@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recovery
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: recovery
+  template:
+    metadata:
+      labels:
+        app: recovery
+    spec:
+      containers:
+        - name: recovery
+          image: recovery-image
+          imagePullPolicy: Never
